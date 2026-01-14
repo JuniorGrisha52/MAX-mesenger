@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MAX Messenger</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-database.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-storage.js"></script>
+</head>
+<body>
+    <!-- AUTH SCREENS -->
+    <div id="authContainer" class="auth-container">
+        <!-- Login Screen -->
+        <div id="loginScreen" class="auth-screen active">
+            <div class="auth-card">
+                <div class="auth-header">
+                    <h1 class="app-title">MAX</h1>
+                    <p class="app-subtitle">Messenger</p>
+                </div>
+                <form id="loginForm" class="auth-form">
+                    <div class="form-group">
+                        <label for="loginEmail">Email</label>
+                        <input type="email" id="loginEmail" placeholder="Введите email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="loginPassword">Пароль</label>
+                        <input type="password" id="loginPassword" placeholder="Введите пароль" required>
+                    </div>
+                    <button type="submit" class="auth-btn">Вход</button>
+                </form>
+                <p class="auth-switch">
+                    Нет аккаунта? <a href="#" onclick="switchToSignup()">Зарегистрироваться</a>
+                </p>
+                <div id="loginError" class="auth-error"></div>
+            </div>
+        </div>
+
+        <!-- Signup Screen -->
+        <div id="signupScreen" class="auth-screen">
+            <div class="auth-card">
+                <div class="auth-header">
+                    <h1 class="app-title">MAX</h1>
+                    <p class="app-subtitle">Messenger</p>
+                </div>
+                <form id="signupForm" class="auth-form">
+                    <div class="form-group">
+                        <label for="signupUsername">Имя пользователя</label>
+                        <input type="text" id="signupUsername" placeholder="Введите имя" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="signupEmail">Email</label>
+                        <input type="email" id="signupEmail" placeholder="Введите email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="signupPassword">Пароль</label>
+                        <input type="password" id="signupPassword" placeholder="Минимум 6 символов" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="signupConfirmPassword">Подтвердить пароль</label>
+                        <input type="password" id="signupConfirmPassword" placeholder="Повторите пароль" required>
+                    </div>
+                    <button type="submit" class="auth-btn">Регистрация</button>
+                </form>
+                <p class="auth-switch">
+                    Уже есть аккаунт? <a href="#" onclick="switchToLogin()">Войти</a>
+                </p>
+                <div id="signupError" class="auth-error"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MESSENGER SCREENS -->
+    <div id="messengerContainer" class="messenger-container hidden">
+        <!-- Header -->
+        <header class="messenger-header">
+            <div class="header-left">
+                <h1 class="header-title">MAX</h1>
+            </div>
+            <div class="header-center">
+                <input type="text" id="searchUsers" class="search-input" placeholder="Поиск пользователей...">
+            </div>
+            <div class="header-right">
+                <button id="themeToggle" class="theme-toggle" title="Переключить тему">
+                    <span class="theme-icon">🌙</span>
+                </button>
+                <div class="profile-menu">
+                    <button id="profileBtn" class="profile-btn" title="Профиль">
+                        <img id="profileAvatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='50' fill='%23ddd'/%3E%3Ccircle cx='50' cy='35' r='15' fill='%23999'/%3E%3Cpath d='M 20 75 Q 20 60 50 60 Q 80 60 80 75' fill='%23999'/%3E%3C/svg%3E" alt="Avatar" class="avatar-img">
+                    </button>
+                    <div id="profileDropdown" class="profile-dropdown hidden">
+                        <button id="viewProfileBtn" class="dropdown-item">👤 Профиль</button>
+                        <button id="settingsBtn" class="dropdown-item">⚙️ Настройки</button>
+                        <hr>
+                        <button id="logoutBtn" class="dropdown-item logout-btn">🚪 Выход</button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="messenger-main">
+            <!-- Sidebar with Chats -->
+            <aside class="sidebar">
+                <div class="sidebar-header">
+                    <h2>Чаты</h2>
+                    <button id="newChatBtn" class="new-chat-btn" title="Новый чат">
+                        <span class="btn-icon">+</span>
+                    </button>
+                </div>
+                <div id="chatsList" class="chats-list">
+                    <!-- Chats will be loaded here -->
+                </div>
+            </aside>
+
+            <!-- Main Chat Area -->
+            <main class="chat-area">
+                <div id="noChatSelected" class="no-chat-selected">
+                    <div class="no-chat-content">
+                        <div class="max-logo">MAX</div>
+                        <h2>Добро пожаловать в MAX Messenger</h2>
+                        <p>Выберите чат или начните новый разговор</p>
+                    </div>
+                </div>
+
+                <div id="chatContainer" class="chat-container hidden">
+                    <!-- Chat Header -->
+                    <div class="chat-header">
+                        <div class="chat-info">
+                            <img id="chatAvatar" src="" alt="Avatar" class="chat-avatar">
+                            <div class="chat-details">
+                                <h2 id="chatName">Chat</h2>
+                                <p id="chatStatus" class="chat-status">онлайн</p>
+                            </div>
+                        </div>
+                        <div class="chat-actions">
+                            <button class="chat-action-btn" title="Информация" onclick="showChatInfo()">ℹ️</button>
+                            <button class="chat-action-btn" title="Звонок" onclick="startCall()">📞</button>
+                            <button class="chat-action-btn" title="Видео звонок" onclick="startVideoCall()">📹</button>
+                            <button id="deleteChatBtn" class="chat-action-btn" title="Удалить чат">🗑️</button>
+                        </div>
+                    </div>
+
+                    <!-- Messages -->
+                    <div id="messagesContainer" class="messages-container">
+                        <!-- Messages will be loaded here -->
+                    </div>
+
+                    <!-- Message Input -->
+                    <div class="message-input-area">
+                        <div class="input-toolbar">
+                            <button id="attachFileBtn" class="toolbar-btn" title="Прикрепить файл">📎</button>
+                            <input type="file" id="fileInput" hidden>
+                            <button id="emojiBtn" class="toolbar-btn" title="Эмодзи">😊</button>
+                            <div id="emojiPicker" class="emoji-picker hidden">
+                                <div class="emoji-grid" id="emojiGrid"></div>
+                            </div>
+                        </div>
+                        <div class="input-wrapper">
+                            <textarea id="messageInput" class="message-input" placeholder="Введите сообщение..." rows="1"></textarea>
+                            <button id="sendBtn" class="send-btn" title="Отправить">➤</button>
+                        </div>
+                        <div id="filePreview" class="file-preview hidden">
+                            <span id="filePreviewName"></span>
+                            <button id="removeFileBtn" class="remove-file-btn">✕</button>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- MODALS -->
+    <!-- New Chat Modal -->
+    <div id="newChatModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Новый чат</h2>
+                <button class="modal-close" onclick="closeModal('newChatModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <input type="text" id="searchUserInput" class="search-input" placeholder="Поиск пользователя по email...">
+                <div id="searchResults" class="search-results"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Profile Modal -->
+    <div id="profileModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Мой профиль</h2>
+                <button class="modal-close" onclick="closeModal('profileModal')">&times;</button>
+            </div>
+            <div class="modal-body profile-modal-body">
+                <div class="profile-avatar-section">
+                    <img id="profileModalAvatar" src="" alt="Avatar" class="profile-avatar-large">
+                    <button id="changeAvatarBtn" class="btn-secondary">Изменить аватар</button>
+                    <input type="file" id="avatarInput" hidden accept="image/*">
+                </div>
+                <div class="profile-info">
+                    <div class="profile-field">
+                        <label>Имя</label>
+                        <input type="text" id="profileName" readonly>
+                    </div>
+                    <div class="profile-field">
+                        <label>Email</label>
+                        <input type="email" id="profileEmail" readonly>
+                    </div>
+                    <div class="profile-field">
+                        <label>Статус</label>
+                        <textarea id="profileStatus" placeholder="Введите статус"></textarea>
+                    </div>
+                    <button id="saveProfileBtn" class="btn-primary">Сохранить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Настройки</h2>
+                <button class="modal-close" onclick="closeModal('settingsModal')">&times;</button>
+            </div>
+            <div class="modal-body settings-body">
+                <div class="settings-group">
+                    <h3>Уведомления</h3>
+                    <label class="setting-item">
+                        <input type="checkbox" id="notificationSound" checked>
+                        <span>Звук уведомлений</span>
+                    </label>
+                    <label class="setting-item">
+                        <input type="checkbox" id="desktopNotifications" checked>
+                        <span>Настольные уведомления</span>
+                    </label>
+                </div>
+                <div class="settings-group">
+                    <h3>Конфиденциальность</h3>
+                    <label class="setting-item">
+                        <input type="checkbox" id="onlineStatus" checked>
+                        <span>Показывать мой статус онлайн</span>
+                    </label>
+                    <label class="setting-item">
+                        <input type="checkbox" id="lastSeen" checked>
+                        <span>Показывать время последней активности</span>
+                    </label>
+                </div>
+                <div class="settings-group">
+                    <h3>Другое</h3>
+                    <label class="setting-item">
+                        <input type="checkbox" id="autoDeleteMessages">
+                        <span>Автоудаление сообщений через 30 дней</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chat Info Modal -->
+    <div id="chatInfoModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Информация о чате</h2>
+                <button class="modal-close" onclick="closeModal('chatInfoModal')">&times;</button>
+            </div>
+            <div class="modal-body chat-info-body">
+                <img id="chatInfoAvatar" src="" alt="Avatar" class="chat-info-avatar">
+                <h3 id="chatInfoName"></h3>
+                <p id="chatInfoStatus"></p>
+                <p id="chatInfoLastSeen" class="chat-info-meta"></p>
+                <button id="blockUserBtn" class="btn-danger">🚫 Заблокировать</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirmModal" class="modal hidden">
+        <div class="modal-content modal-confirm">
+            <div class="modal-header">
+                <h2 id="confirmTitle">Подтверждение</h2>
+            </div>
+            <div class="modal-body">
+                <p id="confirmMessage"></p>
+            </div>
+            <div class="modal-footer">
+                <button id="confirmCancelBtn" class="btn-secondary" onclick="closeModal('confirmModal')">Отмена</button>
+                <button id="confirmOkBtn" class="btn-danger">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
